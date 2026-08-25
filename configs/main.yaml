@@ -1,0 +1,75 @@
+project:
+  name: depth-udapose-phase1
+  seed: 42
+  artifact_root: /mnt/lexar4tb/depth_udapose
+  experiment_ledger: research/depth_udapose/results/experiments.jsonl
+logging:
+  level: DEBUG
+  console: true
+  file: true
+plots:
+  show: false
+  save: true
+data:
+  exlpose_root: external/UDAPose/data/ExLPose
+  adaptation_regime: official_synthetic
+  synthetic_root: /mnt/lexar4tb/depth_udapose/udapose_synthetic/extracted/images
+  train_manifest: research/depth_udapose/manifests/official_synthetic.jsonl
+  proxy_seed: 42
+  proxy_validation_images: 128
+depth:
+  midas_hub: /home/rfrenner/.cache/torch/hub/intel-isl_MiDaS_v3_1
+  teacher:
+    name: dpt_beit_large_512
+    checkpoint: /mnt/corsair/models/depth/dpt_beit_large_512.pt
+  student:
+    name: dpt_swin2_base_384
+    checkpoint: /mnt/corsair/models/depth/dpt_swin2_base_384.pt
+  cache_dtype: float16
+  loss:
+    gradient_weight: 0.1
+retinex:
+  source_root: /mnt/lexar4tb/depth_udapose/external/Retinexformer
+  checkpoint: /mnt/lexar4tb/depth_udapose/external/retinexformer_weights/LOL_v2_real.pth
+  in_channels: 3
+  out_channels: 3
+  n_feat: 40
+  stage: 1
+  num_blocks: [1, 2, 2]
+  reliability_gate:
+    enabled: false
+    initial_confidence: 0.1
+    checkpoint: /mnt/lexar4tb/depth_udapose/checkpoints/m2gate-retinex-lolreal.pt
+    training_steps: 1000
+    training_scope: gate_only
+pose:
+  source_root: external/UDAPose
+  checkpoint: external/UDAPose/ckpts/checkpoint_best_regular.pth
+  swin_checkpoint: external/UDAPose/ckpts/swin_tiny_patch4_window7_224_22k.pth
+  geometry:
+    enabled: true
+    use_retinex_reliability: false
+    include_spatial: true
+    robust_quantiles: [0.02, 0.98]
+training:
+  device: cuda:0
+  physical_gpu: 1
+  mixed_precision: false  # ED-Pose's compiled MSDeformAttn has no BF16 kernel.
+  depth_batch_size: 2
+  fusion_batch_size: 2
+  depth_learning_rate: 1.0e-5
+  fusion_learning_rate: 2.0e-4
+  pose_learning_rate: 1.0e-5
+  checkpoint_every_steps: 500
+  resume: true
+  recompute: false
+evaluation:
+  official_stages: [wl, ll, lln, llh, lle, a7m3, ricoh3]
+  published_targets_percent:
+    wl: 67.3
+    ll: 27.0
+    lln: 38.7
+    llh: 28.0
+    lle: 11.7
+    a7m3: 55.0
+    ricoh3: 47.9

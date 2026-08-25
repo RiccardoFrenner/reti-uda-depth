@@ -1,0 +1,7 @@
+*.md
+!README.md
+*.pyc
+
+assets/
+manifests/
+results/
